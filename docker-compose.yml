@@ -1,0 +1,11 @@
+services:
+  epc7-hud:
+    build: .
+    container_name: epc7-hud
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3080}:3080"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
