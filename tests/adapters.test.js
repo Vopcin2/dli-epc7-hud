@@ -241,3 +241,39 @@ test('Adapter shares in-flight status calls and caches status briefly', async ()
     await server.close();
   }
 });
+
+test('REST driver reuses HTTP keep-alive socket across consecutive status polls', async () => {
+  let connections = 0;
+  let requests = 0;
+  const server = http.createServer((_req, res) => {
+    requests += 1;
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify([{ name: 'R1', physical_state: true }]));
+  });
+  server.on('connection', () => {
+    connections += 1;
+  });
+
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+
+  try {
+    const adapter = new DliAdapter({
+      host: `http://127.0.0.1:${port}`,
+      username: 'admin',
+      password: '123',
+      apiMode: 'rest',
+      mockMode: false,
+      statusCacheMs: 0
+    });
+
+    await adapter.getStatus();
+    await adapter.getStatus();
+    await adapter.getStatus();
+
+    assert.equal(requests, 3);
+    assert.equal(connections, 1);
+  } finally {
+    await new Promise((done) => server.close(done));
+  }
+});

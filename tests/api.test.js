@@ -328,3 +328,17 @@ test('Device subsystem routes expose and update relay, autoping, lua, meters, sy
     await srv.close();
   }
 });
+
+test('Server emits security headers and disables x-powered-by', async () => {
+  const srv = await startTestServer();
+  try {
+    const res = await fetch(`${srv.baseUrl}/api/auth/status`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('x-powered-by'), null);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(res.headers.get('x-frame-options'), 'SAMEORIGIN');
+    assert.equal(res.headers.get('referrer-policy'), 'same-origin');
+  } finally {
+    await srv.close();
+  }
+});
