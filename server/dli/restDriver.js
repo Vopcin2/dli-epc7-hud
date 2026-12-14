@@ -3,6 +3,18 @@ import http from 'node:http';
 import https from 'node:https';
 
 const MAX_HEADER_SIZE = 131072; // 128 KB to handle large DLI Link headers
+const sharedHttpAgent = new http.Agent({ keepAlive: true, maxSockets: 4, keepAliveMsecs: 15000 });
+const sharedHttpsAgent = new https.Agent({
+  keepAlive: true,
+  maxSockets: 4,
+  keepAliveMsecs: 15000,
+  rejectUnauthorized: false
+});
+
+export function destroyRestAgents() {
+  sharedHttpAgent.destroy();
+  sharedHttpsAgent.destroy();
+}
 
 function normalizeBaseUrl(host) {
   const trimmed = String(host || '').trim().replace(/\/+$/, '');
@@ -86,6 +98,7 @@ function httpRequest(urlString, { method = 'GET', headers = {}, body = undefined
         path: `${parsed.pathname}${parsed.search}`,
         method,
         headers: reqHeaders,
+        agent: parsed.protocol === 'https:' ? sharedHttpsAgent : sharedHttpAgent,
         timeout: timeoutMs,
         maxHeaderSize: MAX_HEADER_SIZE,
         rejectUnauthorized: false
